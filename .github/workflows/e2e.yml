@@ -1,0 +1,37 @@
+name: Beta Discord E2E
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: muse-discord-e2e
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: beta-e2e
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Test using dedicated Discord test bots
+        env:
+          E2E_GUILD_ID: ${{ secrets.E2E_GUILD_ID }}
+          E2E_SUT_TOKEN: ${{ secrets.E2E_SUT_TOKEN }}
+          E2E_DRIVER_A_TOKEN: ${{ secrets.E2E_DRIVER_A_TOKEN }}
+          E2E_DRIVER_B_TOKEN: ${{ secrets.E2E_DRIVER_B_TOKEN }}
+        run: |
+          python3 e2e/run.py --tree . --tier 1 --out out/tier1 > "$RUNNER_TEMP/e2e-tier1.log" 2>&1 || {
+            echo "::error::Tier 1 failed. Reproduce using dedicated test bots on a private host."
+            exit 1
+          }
